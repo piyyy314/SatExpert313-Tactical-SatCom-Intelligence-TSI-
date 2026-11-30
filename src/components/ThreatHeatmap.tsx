@@ -694,7 +694,7 @@ export const ThreatHeatmap: React.FC<ThreatHeatmapProps> = ({
                   className="animate-pulse"
                 />
                 <polygon
-                  points={`${pos[0]},${pos[1] - 5} ${pos[0] + 4.5},${pos[0] ? pos[1] + 3 : 0} ${pos[0] - 4.5},${pos[0] ? pos[1] + 3 : 0}`}
+                  points={`${pos[0]},${pos[1] - 5} ${pos[0] + 4.5},${pos[1] + 3} ${pos[0] - 4.5},${pos[1] + 3}`}
                   fill="#22d3ee"
                   stroke="#ffffff"
                   strokeWidth={0.8}

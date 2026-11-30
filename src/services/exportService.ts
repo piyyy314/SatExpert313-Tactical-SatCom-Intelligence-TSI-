@@ -70,6 +70,19 @@ export const formatCoordinates = (coords: Coordinates): string => {
 };
 
 /**
+ * Escapes HTML special characters to prevent raw HTML/script injection in generated Word HTML documents
+ */
+export const escapeHtml = (value: unknown): string => {
+  const str = value === null || value === undefined ? '' : String(value);
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
+/**
  * Centralized Export Service wrapping jsPDF and autoTable for C2 Dossiers and Module Intelligence Reports
  */
 class ExportService {
@@ -478,7 +491,7 @@ class ExportService {
     doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
     doc.text(`SUBTITLE / CONTEXT: ${data.moduleSubtitle || 'TACTICAL DATA EXTRACTION'}`, 16, currentY + 19);
-    doc.text(`TIMESTAMPOF EXPORT: ${timestamp}`, 16, currentY + 23);
+    doc.text(`TIMESTAMP OF EXPORT: ${timestamp}`, 16, currentY + 23);
 
     currentY += 32;
 
@@ -592,6 +605,13 @@ class ExportService {
     const prefix = (data.filenamePrefix || data.moduleTitle).replace(/[^a-zA-Z0-9_-]/g, '_');
     const filename = `TSI_${prefix}_Report_${Date.now()}.doc`;
 
+    const safeTitle = escapeHtml(data.moduleTitle.toUpperCase());
+    const safeRawTitle = escapeHtml(data.moduleTitle);
+    const safeSubtitle = escapeHtml(data.moduleSubtitle || 'TACTICAL EXTRACTION');
+    const safeClassification = escapeHtml(classification);
+    const safeTimestamp = escapeHtml(timestamp);
+    const safeSummary = data.summaryText ? escapeHtml(data.summaryText) : '';
+
     let metaHtml = '';
     if (data.metadata && Object.keys(data.metadata).length > 0) {
       metaHtml = `
@@ -610,8 +630,8 @@ class ExportService {
               .map(
                 ([k, v]) => `
               <tr style="background-color:#1e293b;color:#f1f5f9;">
-                <td style="padding:8px;border:1px solid #334155;font-weight:bold;">${k.replace(/([A-Z])/g, ' $1').toUpperCase()}</td>
-                <td style="padding:8px;border:1px solid #334155;">${String(v)}</td>
+                <td style="padding:8px;border:1px solid #334155;font-weight:bold;">${escapeHtml(k.replace(/([A-Z])/g, ' $1').toUpperCase())}</td>
+                <td style="padding:8px;border:1px solid #334155;">${escapeHtml(v)}</td>
               </tr>
             `
               )
@@ -631,7 +651,7 @@ class ExportService {
           <thead>
             <tr style="background-color:#0f172a;color:#06b6d4;">
               ${data.columns
-                .map(col => `<th style="padding:8px;border:1px solid #334155;text-align:left;">${col.header.toUpperCase()}</th>`)
+                .map(col => `<th style="padding:8px;border:1px solid #334155;text-align:left;">${escapeHtml(col.header.toUpperCase())}</th>`)
                 .join('')}
             </tr>
           </thead>
@@ -641,7 +661,7 @@ class ExportService {
                 (row, idx) => `
               <tr style="background-color:${idx % 2 === 0 ? '#1e293b' : '#0f172a'};color:#f1f5f9;">
                 ${data.columns!
-                  .map(col => `<td style="padding:6px 8px;border:1px solid #334155;">${String(row[col.key] !== undefined ? row[col.key] : '--')}</td>`)
+                  .map(col => `<td style="padding:6px 8px;border:1px solid #334155;">${escapeHtml(row[col.key] !== undefined ? row[col.key] : '--')}</td>`)
                   .join('')}
               </tr>
             `
@@ -656,7 +676,7 @@ class ExportService {
       <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
       <head>
         <meta charset="utf-8">
-        <title>${data.moduleTitle}</title>
+        <title>${safeRawTitle}</title>
         <style>
           body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #020617; color: #f1f5f9; padding: 20px; }
           .classification-header { text-align: center; background-color: #0f172a; color: #06b6d4; font-family: 'Courier New', monospace; font-weight: bold; padding: 10px; margin-bottom: 20px; border-radius: 4px; font-size: 14px; border: 1px solid #06b6d4; }
@@ -667,11 +687,11 @@ class ExportService {
         </style>
       </head>
       <body>
-        <div class="classification-header">[CLASSIFIED INTELLIGENCE REPORT: ${classification}]</div>
-        <div class="doc-title">${data.moduleTitle.toUpperCase()}</div>
-        <div class="doc-subtitle">SATEXPERT TSI C2 PLATFORM // ${data.moduleSubtitle || 'TACTICAL EXTRACTION'} // ${timestamp}</div>
+        <div class="classification-header">[CLASSIFIED INTELLIGENCE REPORT: ${safeClassification}]</div>
+        <div class="doc-title">${safeTitle}</div>
+        <div class="doc-subtitle">SATEXPERT TSI C2 PLATFORM // ${safeSubtitle} // ${safeTimestamp}</div>
 
-        ${data.summaryText ? `<div class="summary-box"><strong>OPERATIONAL SUMMARY:</strong><br>${data.summaryText}</div>` : ''}
+        ${safeSummary ? `<div class="summary-box"><strong>OPERATIONAL SUMMARY:</strong><br>${safeSummary}</div>` : ''}
         
         ${metaHtml}
         ${tableHtml}

@@ -13,10 +13,24 @@ const app = express();
 const server = http.createServer(app);
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
+app.disable('x-powered-by');
+app.use((_req: Request, res: Response, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  next();
+});
 app.use(cors());
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '1mb' }));
 
 const PRIMARY_MODEL = 'gemini-4-hydrogen';
+const MAX_PROMPT_LENGTH = 16000;
+
+function sanitizeField(value: unknown, fallback: string, maxLen = 80): string {
+  if (value === null || value === undefined) return fallback;
+  const cleaned = String(value).replace(/[\r\n\x00-\x1f\x7f]/g, ' ').trim();
+  return cleaned ? cleaned.slice(0, maxLen) : fallback;
+}
 
 // Health and Capabilities endpoint
 app.get('/api/health', (_req: Request, res: Response) => {
@@ -47,16 +61,19 @@ export function getGeminiClient(): GoogleGenAI | null {
 }
 
 export function buildSystemPrompt(context: any, telemetry: any, flags: any): string {
-  const lat = context?.lat != null ? Number(context.lat).toFixed(4) : '26.4000';
-  const lng = context?.lng != null ? Number(context.lng).toFixed(4) : '56.5000';
-  const satName = context?.satName || 'Telstar 11N (37.5°W)';
-  const defcon = context?.defcon ?? 5;
-  const weather = context?.weather || 'CLEAR';
+  const rawLat = Number(context?.lat);
+  const rawLng = Number(context?.lng);
+  const lat = Number.isFinite(rawLat) && rawLat >= -90 && rawLat <= 90 ? rawLat.toFixed(4) : '26.4000';
+  const lng = Number.isFinite(rawLng) && rawLng >= -180 && rawLng <= 180 ? rawLng.toFixed(4) : '56.5000';
+  const satName = sanitizeField(context?.satName, 'Telstar 11N (37.5°W)');
+  const parsedDefcon = Number(context?.defcon);
+  const defcon = Number.isInteger(parsedDefcon) && parsedDefcon >= 1 && parsedDefcon <= 5 ? parsedDefcon : 5;
+  const weather = sanitizeField(context?.weather, 'CLEAR', 32);
   const isJamming = Boolean(context?.isJamming);
-  const snr = telemetry?.snr || '14.2';
-  const rxPower = telemetry?.rxPower || '-48.5';
-  const packetLoss = telemetry?.packetLoss || '0.0';
-  const bucTemp = telemetry?.bucTemp || '42.0';
+  const snr = sanitizeField(telemetry?.snr, '14.2', 24);
+  const rxPower = sanitizeField(telemetry?.rxPower, '-48.5', 24);
+  const packetLoss = sanitizeField(telemetry?.packetLoss, '0.0', 24);
+  const bucTemp = sanitizeField(telemetry?.bucTemp, '42.0', 24);
   const isStealthMode = Boolean(flags?.isStealthMode);
   const isNeuralCleaning = Boolean(flags?.isNeuralCleaning);
   const isDecoyActive = Boolean(flags?.isDecoyActive);
@@ -89,6 +106,10 @@ app.post('/api/chat', async (req: Request, res: Response) => {
     const { prompt, context, telemetry, isStealthMode, isNeuralCleaning, isDecoyActive, isZPEActive } = req.body ?? {};
     if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
       res.status(400).json({ error: 'Prompt is required' });
+      return;
+    }
+    if (prompt.length > MAX_PROMPT_LENGTH) {
+      res.status(400).json({ error: `Prompt exceeds maximum length (${MAX_PROMPT_LENGTH} characters)` });
       return;
     }
 
@@ -126,7 +147,7 @@ app.post('/api/chat', async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error('[Server Gemini Error]:', error);
-    const statusCode = typeof error?.status === 'number' && error.status >= 400 ? error.status : 500;
+    const statusCode = typeof error?.status === 'number' && error.status >= 400 && error.status < 600 ? error.status : 500;
     res.status(statusCode).json({
       error: 'SERVER_GEMINI_ERROR',
       message: error?.message || 'Failed to generate response'
@@ -140,6 +161,10 @@ app.post('/api/chat/stream', async (req: Request, res: Response) => {
     const { prompt, context, telemetry, isStealthMode, isNeuralCleaning, isDecoyActive, isZPEActive } = req.body ?? {};
     if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
       res.status(400).json({ error: 'Prompt is required' });
+      return;
+    }
+    if (prompt.length > MAX_PROMPT_LENGTH) {
+      res.status(400).json({ error: `Prompt exceeds maximum length (${MAX_PROMPT_LENGTH} characters)` });
       return;
     }
 
@@ -184,7 +209,7 @@ app.post('/api/chat/stream', async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('[Server Gemini Stream Error]:', error);
     if (!res.headersSent) {
-      const statusCode = typeof error?.status === 'number' && error.status >= 400 ? error.status : 500;
+      const statusCode = typeof error?.status === 'number' && error.status >= 400 && error.status < 600 ? error.status : 500;
       res.status(statusCode).json({
         error: 'SERVER_GEMINI_STREAM_ERROR',
         message: error?.message || 'Stream generation failed'

@@ -26,6 +26,7 @@ import {
   exportToPDF,
   calculateFSPL,
   formatCoordinates,
+  escapeHtml,
   TacticalReportData,
   ModuleExportData
 } from '../services/exportService.ts';
@@ -140,5 +141,42 @@ describe('Centralized Export Service', () => {
     const filename = exportToPDF(payload);
     expect(filename).toMatch(/^TSI_Quantum_Entropy_Report_\d+\.pdf$/);
     expect(saveMock).toHaveBeenCalledWith(filename);
+  });
+
+  it('escapes HTML special characters in exported Word (.doc) documents', async () => {
+    const capturedBlobs: Blob[] = [];
+    const origCreateObjectURL = global.URL.createObjectURL;
+    global.URL.createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlobs.push(blob);
+      return 'blob:escaped-doc';
+    }) as any;
+
+    try {
+      const payload: ModuleExportData = {
+        moduleTitle: '<script>alert(1)</script> Matrix',
+        moduleSubtitle: 'Sub"title\' & test',
+        classification: 'SECRET <img src=x onerror=alert(1)>',
+        summaryText: 'Detected <img src=x onerror=alert(1)> payload',
+        metadata: {
+          'Vector<1>': '<b>malicious</b>'
+        },
+        columns: [{ header: 'Host<tag>', key: 'host' }],
+        rows: [{ host: '<script>evil()</script>' }]
+      };
+
+      const filename = exportService.exportModuleDocs(payload);
+      expect(filename).toContain('.doc');
+      expect(capturedBlobs.length).toBe(1);
+
+      const htmlText = await capturedBlobs[0].text();
+      expect(htmlText).not.toContain('<script>alert(1)</script>');
+      expect(htmlText).not.toContain('<img src=x onerror=alert(1)>');
+      expect(htmlText).not.toContain('<script>evil()</script>');
+      expect(htmlText).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+      expect(htmlText).toContain('&lt;img src=x onerror=alert(1)&gt;');
+      expect(escapeHtml(`"a'&<>`)).toBe('&quot;a&#39;&amp;&lt;&gt;');
+    } finally {
+      global.URL.createObjectURL = origCreateObjectURL;
+    }
   });
 });

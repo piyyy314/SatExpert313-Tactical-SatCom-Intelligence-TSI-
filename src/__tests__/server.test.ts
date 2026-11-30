@@ -79,4 +79,38 @@ describe('Express Backend & Gemini Proxy Routes', () => {
     });
     expect(streamRes.status).toBe(503);
   });
+
+  it('sets protective response headers and rejects oversized prompts over 16000 chars', async () => {
+    const healthRes = await fetch(`${baseUrl}/api/health`);
+    expect(healthRes.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(healthRes.headers.get('x-frame-options')).toBeNull();
+
+    const oversized = 'A'.repeat(16001);
+    const chatRes = await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: oversized })
+    });
+    expect(chatRes.status).toBe(400);
+
+    const streamRes = await fetch(`${baseUrl}/api/chat/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: oversized })
+    });
+    expect(streamRes.status).toBe(400);
+  });
+
+  it('sanitizes out-of-range coordinates, invalid DEFCON levels, and control characters in buildSystemPrompt', () => {
+    const prompt = buildSystemPrompt(
+      { lat: 'not-a-number', lng: 999, satName: 'Sat\nInject\rName', defcon: 99, weather: 'CLEAR\x00' },
+      { snr: '12.0\nFakeLine', rxPower: null },
+      {}
+    );
+    expect(prompt).toContain('Latitude 26.4000°N, Longitude 56.5000°E');
+    expect(prompt).toContain('DEFCON 5');
+    expect(prompt).toContain('Sat Inject Name');
+    expect(prompt).toContain('SNR 12.0 FakeLine dB');
+    expect(prompt).not.toContain('NaN');
+  });
 });
