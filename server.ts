@@ -44,6 +44,37 @@ app.get('/api/health', (_req: Request, res: Response) => {
   });
 });
 
+function extractGeminiErrorMessage(error: any): string {
+  const raw = error?.message;
+  if (!raw || typeof raw !== 'string') return 'Failed to generate response';
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed?.error?.message) return String(parsed.error.message);
+  } catch {
+    // Raw message is plain text
+  }
+  return raw;
+}
+
+async function callWithRetry<T>(fn: () => Promise<T>, maxRetries = 2): Promise<T> {
+  let lastError: any;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error: any) {
+      lastError = error;
+      const status = typeof error?.status === 'number' ? error.status : 0;
+      const isTransient = status === 429 || status === 503 || status === 502 || status === 504;
+      if (!isTransient || attempt === maxRetries) {
+        throw error;
+      }
+      const delayMs = 400 * Math.pow(2, attempt);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw lastError;
+}
+
 // Helper to initialize GoogleGenAI securely on the server
 export function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -129,13 +160,15 @@ app.post('/api/chat', async (req: Request, res: Response) => {
       isZPEActive
     });
 
-    const response = await ai.models.generateContent({
-      model: PRIMARY_MODEL,
-      contents: prompt,
-      config: {
-        systemInstruction: systemPrompt,
-      }
-    });
+    const response = await callWithRetry(() =>
+      ai.models.generateContent({
+        model: PRIMARY_MODEL,
+        contents: prompt,
+        config: {
+          systemInstruction: systemPrompt,
+        }
+      })
+    );
 
     const replyText = response.text || 'No response returned from tactical model.';
 
@@ -150,7 +183,7 @@ app.post('/api/chat', async (req: Request, res: Response) => {
     const statusCode = typeof error?.status === 'number' && error.status >= 400 && error.status < 600 ? error.status : 500;
     res.status(statusCode).json({
       error: 'SERVER_GEMINI_ERROR',
-      message: error?.message || 'Failed to generate response'
+      message: extractGeminiErrorMessage(error)
     });
   }
 });
@@ -184,18 +217,20 @@ app.post('/api/chat/stream', async (req: Request, res: Response) => {
       isZPEActive
     });
 
+    const responseStream = await callWithRetry(() =>
+      ai.models.generateContentStream({
+        model: PRIMARY_MODEL,
+        contents: prompt,
+        config: {
+          systemInstruction: systemPrompt,
+        }
+      })
+    );
+
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
     res.flushHeaders();
-
-    const responseStream = await ai.models.generateContentStream({
-      model: PRIMARY_MODEL,
-      contents: prompt,
-      config: {
-        systemInstruction: systemPrompt,
-      }
-    });
 
     for await (const chunk of responseStream) {
       const chunkText = chunk.text;
@@ -208,14 +243,15 @@ app.post('/api/chat/stream', async (req: Request, res: Response) => {
     res.end();
   } catch (error: any) {
     console.error('[Server Gemini Stream Error]:', error);
+    const errMsg = extractGeminiErrorMessage(error);
     if (!res.headersSent) {
       const statusCode = typeof error?.status === 'number' && error.status >= 400 && error.status < 600 ? error.status : 500;
       res.status(statusCode).json({
         error: 'SERVER_GEMINI_STREAM_ERROR',
-        message: error?.message || 'Stream generation failed'
+        message: errMsg
       });
     } else {
-      res.write(`data: ${JSON.stringify({ error: error?.message || 'Stream error' })}\n\n`);
+      res.write(`data: ${JSON.stringify({ error: errMsg })}\n\n`);
       res.end();
     }
   }

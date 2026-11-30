@@ -311,7 +311,14 @@ I suggest initiating one of the optimized automated scripts to analyze current V
         });
 
         if (!response.ok) {
-          throw new Error(`Server returned HTTP ${response.status}`);
+          let errDetail = `Server returned HTTP ${response.status}`;
+          try {
+            const errJson = await response.json();
+            if (errJson?.message) errDetail = errJson.message;
+          } catch {
+            // Keep HTTP status fallback
+          }
+          throw new Error(errDetail);
         }
 
         const data = await response.json();
@@ -326,12 +333,13 @@ I suggest initiating one of the optimized automated scripts to analyze current V
       }
     } catch (err: any) {
       console.warn("Gemini API call failed, reverting to local diagnostics:", err);
+      const errMessage = err?.message ? ` (${err.message})` : '';
       // Fail elegantly and fallback to local intelligence logic
       const localReply = getLocalResponse(textToSend);
       setMessages(prev => [...prev, {
         id: Math.random().toString(36).substr(2, 9),
         sender: 'system',
-        text: `[SYS_WARN] API Handshake timeout. Activating offline tactical processing fallback.`,
+        text: `[SYS_WARN] API request unavailable${errMessage}. Activating offline tactical processing fallback.`,
         timestamp: new Date().toLocaleTimeString([], { hour12: false })
       }, {
         id: Math.random().toString(36).substr(2, 9),

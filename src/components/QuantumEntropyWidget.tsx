@@ -52,21 +52,46 @@ export const QuantumEntropyWidget: React.FC<QuantumEntropyWidgetProps> = ({
     setDataPoints(initial);
   }, []);
 
+  const rotationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const triggerKeyRotation = () => {
+    if (isRotating) return;
+    setIsRotating(true);
+    setPoolStatus('RESEEDING');
+    if (rotationTimeoutRef.current) clearTimeout(rotationTimeoutRef.current);
+    rotationTimeoutRef.current = setTimeout(() => {
+      const hex = '0123456789ABCDEF';
+      let r1 = '';
+      let r2 = '';
+      for (let i = 0; i < 4; i++) {
+        r1 += hex[Math.floor(Math.random() * 16)];
+        r2 += hex[Math.floor(Math.random() * 16)];
+      }
+      setCurrentKey(`0x${r1}..${r2}_MLKEM768`);
+      setDilithiumKey(`0x${r2}..${r1}_MLDSA65`);
+      setKeyAgeSeconds(0);
+      setIsRotating(false);
+      setPoolStatus('NOMINAL');
+      if (onAlert) {
+        onAlert(`QUANTUM TRNG RESEEDED: Ephemeral session key 0x${r1}..${r2} synchronized with satellite transponder.`);
+      }
+    }, 600);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (rotationTimeoutRef.current) clearTimeout(rotationTimeoutRef.current);
+    };
+  }, []);
+
   // Real-time ticking stream
   useEffect(() => {
     if (!isLiveStreaming) return;
 
     const interval = setInterval(() => {
-      setKeyAgeSeconds(prev => {
-        if (prev >= 60) {
-          triggerKeyRotation();
-          return 0;
-        }
-        return prev + 1;
-      });
+      setKeyAgeSeconds(prev => prev + 1);
 
       setDataPoints(prev => {
-        const last = prev[prev.length - 1];
         const now = new Date();
         const timeStr = now.toLocaleTimeString([], { hour12: false, minute: '2-digit', second: '2-digit' });
         
@@ -93,27 +118,11 @@ export const QuantumEntropyWidget: React.FC<QuantumEntropyWidgetProps> = ({
     return () => clearInterval(interval);
   }, [isLiveStreaming]);
 
-  const triggerKeyRotation = () => {
-    setIsRotating(true);
-    setPoolStatus('RESEEDING');
-    setTimeout(() => {
-      const hex = '0123456789ABCDEF';
-      let r1 = '';
-      let r2 = '';
-      for (let i = 0; i < 4; i++) {
-        r1 += hex[Math.floor(Math.random() * 16)];
-        r2 += hex[Math.floor(Math.random() * 16)];
-      }
-      setCurrentKey(`0x${r1}..${r2}_MLKEM768`);
-      setDilithiumKey(`0x${r2}..${r1}_MLDSA65`);
-      setKeyAgeSeconds(0);
-      setIsRotating(false);
-      setPoolStatus('NOMINAL');
-      if (onAlert) {
-        onAlert(`QUANTUM TRNG RESEEDED: Ephemeral session key 0x${r1}..${r2} synchronized with satellite transponder.`);
-      }
-    }, 600);
-  };
+  useEffect(() => {
+    if (isLiveStreaming && keyAgeSeconds >= 60 && !isRotating) {
+      triggerKeyRotation();
+    }
+  }, [isLiveStreaming, keyAgeSeconds, isRotating]);
 
   const latestPoint = dataPoints[dataPoints.length - 1] || {
     shannon: 7.984,

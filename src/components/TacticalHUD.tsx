@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   MapPin, Radio, Shield, HelpCircle, AlertTriangle, 
   Clock, Sun, CloudRain, CloudAlert, Compass, Globe, 
@@ -78,6 +78,11 @@ export const TacticalHUD: React.FC<TacticalHUDProps> = ({
   const [latInput, setLatInput] = useState(loc.lat.toString());
   const [lngInput, setLngInput] = useState(loc.lng.toString());
   const [isCoordinatesExpanded, setIsCoordinatesExpanded] = useState(false);
+
+  useEffect(() => {
+    setLatInput(loc.lat.toFixed(4));
+    setLngInput(loc.lng.toFixed(4));
+  }, [loc.lat, loc.lng]);
 
   const handleCoordinatesSubmit = (e: React.FormEvent) => {
     e.preventDefault();

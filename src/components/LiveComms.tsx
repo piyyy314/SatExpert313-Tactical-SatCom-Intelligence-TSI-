@@ -84,7 +84,11 @@ export const LiveComms: React.FC<CommsProps> = ({ isStealthMode, addMissionLog }
                   <span>{m.time} UTC</span>
                 </div>
                 <p className="text-[9.5px] text-slate-200 leading-snug break-words uppercase font-semibold">
-                  {m.encrypted ? '[CIPHER_SECURE] ' + btoa(m.text).slice(0, 24) + '...' : m.text}
+                  {m.encrypted
+                    ? '[CIPHER_SECURE] ' +
+                      btoa(String.fromCharCode(...new TextEncoder().encode(m.text))).slice(0, 24) +
+                      '...'
+                    : m.text}
                 </p>
               </div>
             ))}
