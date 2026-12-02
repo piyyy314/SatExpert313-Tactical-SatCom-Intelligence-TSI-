@@ -246,7 +246,7 @@ export const C4ISRTerminal: React.FC<C4ISRTerminalProps> = ({
         </div>
 
         {/* Global Action / Sub-Tab Switcher */}
-        <div className="flex items-center space-x-2 bg-slate-900/90 border border-slate-800 rounded-xl p-1">
+        <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 border border-slate-800 rounded-xl p-1 min-w-0">
           <button
             onClick={() => { setActiveTab('osint_telegram'); audioController.playBeep(880, 'sine', 0.04); }}
             className={`px-3 py-1.5 rounded-lg text-[9px] font-mono font-bold tracking-wider uppercase transition-all flex items-center space-x-1.5 ${
@@ -302,7 +302,7 @@ export const C4ISRTerminal: React.FC<C4ISRTerminalProps> = ({
                 />
               </div>
 
-              <div className="flex items-center space-x-1">
+              <div className="flex flex-wrap items-center gap-1">
                 {['ALL', 'THERMAL_FIRE', 'MALWARE_C2', 'OSINT_RECON'].map((type) => (
                   <button
                     key={type}
@@ -319,7 +319,7 @@ export const C4ISRTerminal: React.FC<C4ISRTerminalProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setIsLiveStreamActive(!isLiveStreamActive)}
                 className={`px-2.5 py-1.5 rounded-xl text-[8px] font-mono font-bold tracking-wider uppercase border flex items-center space-x-1.5 ${
@@ -669,7 +669,7 @@ export const C4ISRTerminal: React.FC<C4ISRTerminalProps> = ({
       {/* TAB 3: HEATMAP CORRELATION (THERMAL FIRES & C2/MALWARE) */}
       {activeTab === 'heatmap_intel' && (
         <div className="space-y-5 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
             <div>
               <h3 className="text-xs font-mono font-bold text-slate-200 uppercase">
                 Geospatial Tactical Heatmap Correlation
@@ -679,7 +679,7 @@ export const C4ISRTerminal: React.FC<C4ISRTerminalProps> = ({
               </p>
             </div>
 
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               {onNavigateToMaritimeMonitor && (
                 <button
                   onClick={onNavigateToMaritimeMonitor}
@@ -711,7 +711,7 @@ export const C4ISRTerminal: React.FC<C4ISRTerminalProps> = ({
                     Detected Fires (VIIRS / MODIS) - {displayedFires.length} Points
                   </span>
                 </div>
-                <div className="flex items-center space-x-1">
+                <div className="flex flex-wrap items-center gap-1">
                   <button
                     onClick={() => setFireIntelScope('ALWAYS_HORMUZ_AND_MIDEAST')}
                     className={`px-1.5 py-0.5 rounded text-[6.5px] font-mono font-bold uppercase transition ${
@@ -774,8 +774,8 @@ export const C4ISRTerminal: React.FC<C4ISRTerminalProps> = ({
                       <span className="text-amber-400 font-bold">{fire.frp} MW ({fire.brightnessTempK} K)</span>
                     </div>
                     {fire.vesselDetails && (
-                      <div className="text-cyan-300 text-[7px] truncate">
-                        VESSEL: {fire.vesselDetails.vesselType} | MMSI: {fire.vesselDetails.mmsi || 'N/A'} | Flag: {fire.vesselDetails.flag}
+                      <div className="text-cyan-300 text-[7px] break-words">
+                        VESSEL: {fire.vesselDetails.vesselName} ({fire.vesselDetails.vesselType}) | IMO: {fire.vesselDetails.imo || 'N/A'} | MMSI: {fire.vesselDetails.mmsi || 'N/A'} | Flag: {fire.vesselDetails.flag}
                       </div>
                     )}
                     {fire.landFacilityDetails && (

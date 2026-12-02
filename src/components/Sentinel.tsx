@@ -85,7 +85,7 @@ export const Sentinel: React.FC<SentinelProps> = ({ isStealthMode, addMissionLog
       isStealthMode ? 'border-red-950' : 'border-slate-900'
     }`}>
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-900 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-900 pb-4">
         <div className="flex items-center space-x-3">
           <Eye className={`w-5 h-5 ${isStealthMode ? 'text-red-500 animate-pulse' : 'text-cyan-400 animate-spin'} `} style={{ animationDuration: '6s' }} />
           <div>
@@ -109,7 +109,7 @@ export const Sentinel: React.FC<SentinelProps> = ({ isStealthMode, addMissionLog
 
             <div className="space-y-1">
               <label className="text-[7.5px] text-slate-400 uppercase block">Sentinel Protection Mode</label>
-              <div className="grid grid-cols-3 gap-1.5 text-[7.5px] font-black uppercase">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[7.5px] font-black uppercase">
                 {(['PASSIVE', 'WAR_GUARD', 'HYPER_SECURE'] as const).map(m => (
                   <button
                     key={m}

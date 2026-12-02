@@ -101,6 +101,7 @@ export const MaritimeFireMonitor: React.FC<MaritimeFireMonitorProps> = ({
       result = result.filter(v => 
         v.name.toLowerCase().includes(q) ||
         v.mmsi.toLowerCase().includes(q) ||
+        v.imo.toLowerCase().includes(q) ||
         v.flag.toLowerCase().includes(q) ||
         v.type.toLowerCase().includes(q) ||
         v.destination.toLowerCase().includes(q)
@@ -109,6 +110,17 @@ export const MaritimeFireMonitor: React.FC<MaritimeFireMonitorProps> = ({
 
     return result;
   }, [correlatedVessels, filterMode, searchQuery]);
+
+  // Peak Radiative Power scoped strictly to the filtered maritime vessel roster
+  const peakFilteredVesselFrpMw = useMemo(() => {
+    return filteredVessels.reduce((max, v) => Math.max(max, v.nearestFireFrp || 0), 0);
+  }, [filteredVessels]);
+
+  // Keep inspected vessel synchronized with correlated roster telemetry
+  const activeSelectedVessel = useMemo(() => {
+    if (!selectedVessel) return null;
+    return correlatedVessels.find(v => v.mmsi === selectedVessel.mmsi) || selectedVessel;
+  }, [correlatedVessels, selectedVessel]);
 
   // Manual NASA FIRMS Live Resync
   const handleManualSync = () => {
@@ -348,7 +360,7 @@ export const MaritimeFireMonitor: React.FC<MaritimeFireMonitorProps> = ({
             <span className="text-[8px] font-mono text-slate-500 uppercase tracking-widest block">PEAK RADIATIVE POWER</span>
             <div className="flex items-center space-x-2 mt-1">
               <Zap className="w-4 h-4 text-fuchsia-400" />
-              <span className="text-xl font-mono font-black text-fuchsia-300">{nasaMetadata.maxFrpDetectedMw}</span>
+              <span className="text-xl font-mono font-black text-fuchsia-300">{peakFilteredVesselFrpMw}</span>
               <span className="text-[9px] font-mono text-slate-400">MEGAWATTS</span>
             </div>
           </div>
@@ -435,7 +447,7 @@ export const MaritimeFireMonitor: React.FC<MaritimeFireMonitorProps> = ({
             </div>
 
             {/* Filter Pills */}
-            <div className="flex items-center space-x-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {(['ALL', 'ON_FIRE', 'CRITICAL_PROXIMITY', 'TANKERS', 'TSS_ONLY'] as const).map(f => (
                 <button
                   key={f}
@@ -455,14 +467,14 @@ export const MaritimeFireMonitor: React.FC<MaritimeFireMonitorProps> = ({
           {/* TAB 1: AIS Nautical Radar & Chokepoint Map View */}
           {activeTab === 'MAP' && (
             <div className="bg-slate-950 border border-slate-800 rounded-3xl p-4 relative shadow-2xl overflow-hidden flex flex-col space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono text-slate-400 pb-1 border-b border-slate-800/80">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-400 pb-1 border-b border-slate-800/80">
                 <div className="flex items-center space-x-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></div>
+                  <div className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping shrink-0"></div>
                   <span className="font-bold text-slate-200 uppercase">
                     CHOKEPOINT TACTICAL NAUTICAL PLOT: STRAIT OF HORMUZ & GULF OF OMAN
                   </span>
                 </div>
-                <div className="flex items-center space-x-3 text-[10px]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
                   <span className="flex items-center space-x-1">
                     <span className="w-2 h-2 rounded-full bg-cyan-400 inline-block"></span>
                     <span>TSS Inbound</span>
@@ -852,7 +864,7 @@ export const MaritimeFireMonitor: React.FC<MaritimeFireMonitorProps> = ({
                       <th className="p-2.5">MMSI / Flag</th>
                       <th className="p-2.5">Ship Type</th>
                       <th className="p-2.5">SOG / COG</th>
-                      <th className="p-2.5">Fire Proximity</th>
+                      <th className="p-2.5">Fire / Proximity Status</th>
                       <th className="p-2.5">Nav Status</th>
                       <th className="p-2.5 rounded-r-lg">Actions</th>
                     </tr>
@@ -863,7 +875,7 @@ export const MaritimeFireMonitor: React.FC<MaritimeFireMonitorProps> = ({
                         key={v.mmsi}
                         onClick={() => setSelectedVessel(v)}
                         className={`hover:bg-slate-900/60 cursor-pointer transition ${
-                          selectedVessel?.mmsi === v.mmsi ? 'bg-cyan-950/40 border-l-2 border-cyan-400' : ''
+                          activeSelectedVessel?.mmsi === v.mmsi ? 'bg-cyan-950/40 border-l-2 border-cyan-400' : ''
                         }`}
                       >
                         <td className="p-2.5 font-bold flex items-center space-x-2">
@@ -878,7 +890,7 @@ export const MaritimeFireMonitor: React.FC<MaritimeFireMonitorProps> = ({
                         </td>
                         <td className="p-2.5 text-slate-400">
                           <div>{v.mmsi}</div>
-                          <div className="text-[10px] text-slate-500">{v.flag}</div>
+                          <div className="text-[10px] text-slate-500">{v.imo} • {v.flag}</div>
                         </td>
                         <td className="p-2.5 text-slate-300">{v.type}</td>
                         <td className="p-2.5 text-cyan-400">
@@ -1066,39 +1078,39 @@ export const MaritimeFireMonitor: React.FC<MaritimeFireMonitorProps> = ({
         <div className="lg:col-span-4 flex flex-col space-y-4">
           
           {/* Active Vessel Inspector Card */}
-          {selectedVessel ? (
+          {activeSelectedVessel ? (
             <div className={`p-4 lg:p-5 rounded-3xl border shadow-2xl flex flex-col space-y-4 transition ${
-              selectedVessel.fireHazardStatus === 'ON_FIRE'
+              activeSelectedVessel.fireHazardStatus === 'ON_FIRE'
                 ? 'bg-red-950/20 border-red-600/80 shadow-[0_0_25px_rgba(239,68,68,0.25)]'
                 : 'bg-slate-950 border-slate-800'
             }`}>
-              <div className="flex items-start justify-between border-b border-slate-800/80 pb-3">
-                <div className="flex items-center space-x-2.5">
-                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                    selectedVessel.fireHazardStatus === 'ON_FIRE' 
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800/80 pb-3">
+                <div className="flex items-center space-x-2.5 min-w-0">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                    activeSelectedVessel.fireHazardStatus === 'ON_FIRE' 
                       ? 'bg-red-950 border border-red-500 text-red-400 animate-pulse' 
                       : 'bg-slate-900 border border-slate-700 text-cyan-400'
                   }`}>
-                    {selectedVessel.fireHazardStatus === 'ON_FIRE' ? <Flame className="w-5 h-5" /> : <Ship className="w-5 h-5" />}
+                    {activeSelectedVessel.fireHazardStatus === 'ON_FIRE' ? <Flame className="w-5 h-5" /> : <Ship className="w-5 h-5" />}
                   </div>
-                  <div>
-                    <span className="text-xs font-mono font-black text-slate-100 uppercase block">
-                      {selectedVessel.name}
+                  <div className="min-w-0">
+                    <span className="text-xs font-mono font-black text-slate-100 uppercase block truncate">
+                      {activeSelectedVessel.name}
                     </span>
                     <span className="text-[10px] font-mono text-slate-400">
-                      {selectedVessel.type} • {selectedVessel.flag}
+                      {activeSelectedVessel.type} • {activeSelectedVessel.flag}
                     </span>
                   </div>
                 </div>
 
-                <span className={`text-[8px] font-mono px-2 py-0.5 rounded-full font-black uppercase ${
-                  selectedVessel.fireHazardStatus === 'ON_FIRE'
+                <span className={`text-[8px] font-mono px-2 py-0.5 rounded-full font-black uppercase shrink-0 ${
+                  activeSelectedVessel.fireHazardStatus === 'ON_FIRE'
                     ? 'bg-red-600 text-white animate-pulse'
-                    : selectedVessel.fireHazardStatus === 'CRITICAL_PROXIMITY'
+                    : activeSelectedVessel.fireHazardStatus === 'CRITICAL_PROXIMITY'
                     ? 'bg-amber-500 text-slate-950'
                     : 'bg-cyan-950 border border-cyan-800 text-cyan-400'
                 }`}>
-                  {selectedVessel.fireHazardStatus.replace('_', ' ')}
+                  {activeSelectedVessel.fireHazardStatus.replace('_', ' ')}
                 </span>
               </div>
 
@@ -1106,62 +1118,62 @@ export const MaritimeFireMonitor: React.FC<MaritimeFireMonitorProps> = ({
               <div className="grid grid-cols-2 gap-2 text-[10px] font-mono bg-slate-900/60 p-3 rounded-2xl border border-slate-800/80">
                 <div>
                   <span className="text-slate-500 block text-[8px] uppercase">MMSI</span>
-                  <span className="text-slate-200 font-bold">{selectedVessel.mmsi}</span>
+                  <span className="text-slate-200 font-bold">{activeSelectedVessel.mmsi}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[8px] uppercase">IMO NUMBER</span>
-                  <span className="text-slate-200 font-bold">{selectedVessel.imo}</span>
+                  <span className="text-slate-500 block text-[8px] uppercase">IMO / HULL ID</span>
+                  <span className="text-slate-200 font-bold">{activeSelectedVessel.imo}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 block text-[8px] uppercase">SPEED OVER GROUND</span>
-                  <span className="text-cyan-400 font-bold">{selectedVessel.sogKnots} KNOTS</span>
+                  <span className="text-cyan-400 font-bold">{activeSelectedVessel.sogKnots} KNOTS</span>
                 </div>
                 <div>
                   <span className="text-slate-500 block text-[8px] uppercase">COURSE OVER GROUND</span>
-                  <span className="text-cyan-400 font-bold">{selectedVessel.cogDegrees}°</span>
+                  <span className="text-cyan-400 font-bold">{activeSelectedVessel.cogDegrees}°</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block text-[8px] uppercase">COORDINATES</span>
+                  <span className="text-slate-200 font-bold">{activeSelectedVessel.lat.toFixed(2)}°N, {activeSelectedVessel.lng.toFixed(2)}°E</span>
                 </div>
                 <div>
                   <span className="text-slate-500 block text-[8px] uppercase">DESTINATION</span>
-                  <span className="text-slate-200 font-bold truncate block">{selectedVessel.destination}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block text-[8px] uppercase">ETA</span>
-                  <span className="text-slate-300 font-bold">{selectedVessel.eta}</span>
+                  <span className="text-slate-200 font-bold truncate block">{activeSelectedVessel.destination}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 block text-[8px] uppercase">DRAUGHT / LENGTH</span>
-                  <span className="text-slate-300 font-bold">{selectedVessel.draughtMeters}m / {selectedVessel.lengthMeters}m</span>
+                  <span className="text-slate-300 font-bold">{activeSelectedVessel.draughtMeters}m / {activeSelectedVessel.lengthMeters}m</span>
                 </div>
                 <div>
                   <span className="text-slate-500 block text-[8px] uppercase">VHF COMM CHANNEL</span>
-                  <span className="text-emerald-400 font-bold">CH {selectedVessel.vhfChannel}</span>
+                  <span className="text-emerald-400 font-bold">CH {activeSelectedVessel.vhfChannel}</span>
                 </div>
               </div>
 
               {/* Proximity / Fire Threat Dossier */}
-              {selectedVessel.fireHazardStatus === 'ON_FIRE' ? (
+              {activeSelectedVessel.fireHazardStatus === 'ON_FIRE' ? (
                 <div className="p-3 bg-red-950/60 border border-red-700/80 rounded-2xl space-y-2 animate-pulse">
                   <div className="flex items-center space-x-1.5 text-red-300 font-mono text-xs font-bold">
                     <Flame className="w-4 h-4 text-red-400" />
                     <span>ACTIVE ON-BOARD INFERNO (NASA FIRMS)</span>
                   </div>
                   <div className="text-[10px] font-mono text-red-200 space-y-1">
-                    <div>RADIATIVE POWER: <strong className="text-white">{selectedVessel.nearestFireFrp || 640} MW</strong></div>
-                    <div>HOTSPOT: <strong className="text-white">{selectedVessel.nearestFireName}</strong></div>
+                    <div>RADIATIVE POWER: <strong className="text-white">{activeSelectedVessel.nearestFireFrp ?? 0} MW</strong></div>
+                    <div>HOTSPOT: <strong className="text-white">{activeSelectedVessel.nearestFireName}</strong></div>
                     <div className="text-[9px] text-red-300/90 leading-relaxed pt-1 border-t border-red-800">
                       Vessel adrift in international transit corridor. Smoke plume directly compromising inbound Traffic Separation Scheme.
                     </div>
                   </div>
                 </div>
-              ) : selectedVessel.nearestFireDistanceNm !== undefined ? (
+              ) : activeSelectedVessel.nearestFireDistanceNm !== undefined ? (
                 <div className="p-3 bg-amber-950/30 border border-amber-800/60 rounded-2xl space-y-1.5">
                   <div className="flex items-center space-x-1.5 text-amber-300 font-mono text-xs font-bold">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
                     <span>CHOKEPOINT FIRE PROXIMITY</span>
                   </div>
                   <div className="text-[10px] font-mono text-slate-300 space-y-0.5">
-                    <div>DISTANCE TO FIRE: <strong className="text-amber-400">{selectedVessel.nearestFireDistanceNm} NM</strong></div>
-                    <div>NEAREST INCIDENT: <strong className="text-slate-200 line-clamp-1">{selectedVessel.nearestFireName}</strong></div>
+                    <div>DISTANCE TO FIRE: <strong className="text-amber-400">{activeSelectedVessel.nearestFireDistanceNm} NM</strong></div>
+                    <div>NEAREST INCIDENT: <strong className="text-slate-200 line-clamp-1">{activeSelectedVessel.nearestFireName}</strong></div>
                   </div>
                 </div>
               ) : null}
@@ -1172,11 +1184,11 @@ export const MaritimeFireMonitor: React.FC<MaritimeFireMonitorProps> = ({
                   onClick={() => {
                     if (addMissionLog) {
                       addMissionLog(
-                        `URGENT PAN-PAN RELAY BROADCAST on VHF CH 16: Fire emergency reported on ${selectedVessel.name} (${selectedVessel.lat}°N, ${selectedVessel.lng}°E). SAR units advised to clear TSS lane.`,
+                        `URGENT PAN-PAN RELAY BROADCAST on VHF CH 16: Fire emergency reported on ${activeSelectedVessel.name} (${activeSelectedVessel.lat}°N, ${activeSelectedVessel.lng}°E). SAR units advised to clear TSS lane.`,
                         'CRITICAL'
                       );
                     }
-                    setAlertSuccessMsg(`MAYDAY RELAY DISPATCHED ON CH 16 for ${selectedVessel.name}!`);
+                    setAlertSuccessMsg(`MAYDAY RELAY DISPATCHED ON CH 16 for ${activeSelectedVessel.name}!`);
                     setTimeout(() => setAlertSuccessMsg(null), 4000);
                   }}
                   className="w-full py-2 bg-red-950 hover:bg-red-900 border border-red-700 text-red-200 font-mono text-xs font-bold rounded-xl transition flex items-center justify-center space-x-2"
@@ -1189,11 +1201,11 @@ export const MaritimeFireMonitor: React.FC<MaritimeFireMonitorProps> = ({
                   onClick={() => {
                     if (addMissionLog) {
                       addMissionLog(
-                        `SAR COMMAND: Emergency firefighting tug Fujairah Rescuer 1 dispatched to ${selectedVessel.name}. Intercept ETA: 24 mins.`,
+                        `SAR COMMAND: Emergency firefighting tug Fujairah Rescuer 1 dispatched to ${activeSelectedVessel.name}. Intercept ETA: 24 mins.`,
                         'warning'
                       );
                     }
-                    setAlertSuccessMsg(`FIREFIGHTING TUG TASKED to rendezvous with ${selectedVessel.name}.`);
+                    setAlertSuccessMsg(`FIREFIGHTING TUG TASKED to rendezvous with ${activeSelectedVessel.name}.`);
                     setTimeout(() => setAlertSuccessMsg(null), 4000);
                   }}
                   className="w-full py-2 bg-cyan-950 hover:bg-cyan-900 border border-cyan-700 text-cyan-200 font-mono text-xs font-bold rounded-xl transition flex items-center justify-center space-x-2"

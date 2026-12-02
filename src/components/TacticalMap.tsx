@@ -1113,7 +1113,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
               {activeFire.category === 'MARITIME_SHIP' && activeFire.vesselDetails ? (
                 <>
                   <div><span className="text-slate-400">VESSEL CLASS:</span> <span className="text-cyan-300 font-bold">{activeFire.vesselDetails.vesselName}</span> ({activeFire.vesselDetails.vesselType})</div>
-                  <div><span className="text-slate-400">MMSI / FLAG:</span> {activeFire.vesselDetails.mmsi || 'N/A'} • {activeFire.vesselDetails.flag || 'INTERNATIONAL'}</div>
+                  <div><span className="text-slate-400">MMSI / IMO / FLAG:</span> {activeFire.vesselDetails.mmsi || 'N/A'} • {activeFire.vesselDetails.imo || 'N/A'} • {activeFire.vesselDetails.flag || 'INTERNATIONAL'}</div>
                   <div><span className="text-slate-400">INCIDENT TYPE:</span> <span className="text-amber-300 font-bold">{activeFire.vesselDetails.incidentType}</span></div>
                   <div><span className="text-slate-400">ESTIMATED SPEED:</span> {activeFire.vesselDetails.estimatedSpeedKnots} knots</div>
                 </>
@@ -1322,8 +1322,8 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                         {vessel.frp} MW
                       </span>
                     </div>
-                    <div className="flex justify-between text-slate-400 text-[7px]">
-                      <span>MMSI: {vessel.vesselDetails?.mmsi || 'UNKNOWN'} • {vessel.vesselDetails?.vesselType}</span>
+                    <div className="flex justify-between text-slate-400 text-[7px] flex-wrap gap-1">
+                      <span>MMSI: {vessel.vesselDetails?.mmsi || 'UNKNOWN'} • IMO: {vessel.vesselDetails?.imo || 'N/A'} • {vessel.vesselDetails?.vesselType}</span>
                       <span className="text-cyan-300 font-bold">{vessel.vesselDetails?.flag}</span>
                     </div>
                     <div className="text-slate-400 text-[7px] truncate">

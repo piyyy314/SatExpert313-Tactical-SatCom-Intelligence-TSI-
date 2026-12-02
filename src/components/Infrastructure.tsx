@@ -225,7 +225,7 @@ export const Infrastructure: React.FC<InfrastructureProps> = ({ isStealthMode, a
                 </div>
 
                 {/* Sub meters */}
-                <div className="grid grid-cols-3 gap-2 text-[7.5px] border-t border-slate-900/60 pt-2 text-slate-400 bg-slate-950/20 p-1.5 rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[7.5px] border-t border-slate-900/60 pt-2 text-slate-400 bg-slate-950/20 p-1.5 rounded-lg">
                   <div>
                     <span className="block text-slate-500 uppercase">Bias Pot</span>
                     <strong>{comp.voltage.toFixed(1)} V</strong>

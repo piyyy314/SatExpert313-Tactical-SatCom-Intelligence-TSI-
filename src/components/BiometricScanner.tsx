@@ -11,7 +11,7 @@ interface OperatorProfile {
 
 const OPERATORS: OperatorProfile[] = [
   { name: 'Cmdr. John Miller', rank: 'Systems Security Division', id: 'SSD-9031-A', clearance: 'TOP_SECRET', pulse: 68 },
-  { name: 'Dr. Sarah Carter', rank: 'Space-Sec Research lead', id: 'SSR-4902-B', clearance: 'SECRET', pulse: 71 },
+  { name: 'Dr. Sarah Carter', rank: 'Space-Sec Research Lead', id: 'SSR-4902-B', clearance: 'SECRET', pulse: 71 },
   { name: 'Lt. Mason Cole', rank: 'Orbital Intercept Ops', id: 'OIO-8812-C', clearance: 'RESTRICTED', pulse: 82 },
 ];
 
@@ -53,15 +53,15 @@ export const BiometricScanner: React.FC<BiometricScannerProps> = ({ addMissionLo
   return (
     <div className="p-6 bg-slate-950 border-2 border-slate-900 rounded-3xl text-slate-100 flex flex-col space-y-6 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-900 pb-4">
-        <div className="flex items-center space-x-3">
-          <Fingerprint className="w-5 h-5 text-purple-400 animate-pulse" />
-          <div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-900 pb-4">
+        <div className="flex items-center space-x-3 min-w-0">
+          <Fingerprint className="w-5 h-5 text-purple-400 animate-pulse shrink-0" />
+          <div className="min-w-0">
             <h3 className="text-sm font-black uppercase tracking-wider font-mono">Quantum Biometric Authorization Console</h3>
             <p className="text-[10px] text-slate-500 font-mono">High-precision dual fingerprint and ocular profile vetting for tactical system lock clearance</p>
           </div>
         </div>
-        <span className="text-[7.5px] font-mono uppercase bg-slate-900 text-purple-400 border border-purple-900/40 px-2 py-0.5 rounded">
+        <span className="text-[7.5px] font-mono uppercase bg-slate-900 text-purple-400 border border-purple-900/40 px-2 py-0.5 rounded shrink-0">
           SECURE_AUTH
         </span>
       </div>
@@ -69,7 +69,7 @@ export const BiometricScanner: React.FC<BiometricScannerProps> = ({ addMissionLo
       {/* Main Layout Grid */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Profile Details Selection */}
-        <div className="md:col-span-5 space-y-4">
+        <div className="md:col-span-5 space-y-4 min-w-0">
           <div className="bg-slate-950/40 border border-slate-900 p-4 rounded-2xl flex flex-col space-y-3">
             <span className="text-[8px] font-black uppercase text-slate-500 tracking-widest block font-mono">Present Credentials</span>
             
@@ -89,8 +89,8 @@ export const BiometricScanner: React.FC<BiometricScannerProps> = ({ addMissionLo
                   }`}
                 >
                   <div className="text-[9.5px] font-black font-mono leading-none">{op.name.toUpperCase()}</div>
-                  <div className="text-[7.5px] font-mono text-slate-500 flex justify-between pr-2">
-                    <span>Rank: {op.rank}</span>
+                  <div className="text-[7.5px] font-mono text-slate-500 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 pr-1 min-w-0">
+                    <span>Division: {op.rank}</span>
                     <span>Clearance: {op.clearance}</span>
                   </div>
                 </button>
@@ -111,7 +111,7 @@ export const BiometricScanner: React.FC<BiometricScannerProps> = ({ addMissionLo
         </div>
 
         {/* Graphical Laser scanner pad */}
-        <div className="md:col-span-7 bg-slate-950/40 border border-slate-900 p-4 rounded-2xl flex flex-col justify-between h-80 relative">
+        <div className="md:col-span-7 bg-slate-950/40 border border-slate-900 p-4 rounded-2xl flex flex-col justify-between min-h-80 gap-4 relative min-w-0">
           
           {/* Laser scanning visualization container */}
           <div className="bg-black/80 border border-slate-900 rounded-xl relative h-48 overflow-hidden flex items-center justify-center">
@@ -157,16 +157,16 @@ export const BiometricScanner: React.FC<BiometricScannerProps> = ({ addMissionLo
           </div>
 
           {/* Stats & Operator Core detail parameters */}
-          <div className="grid grid-cols-3 gap-2 text-center pt-2 border-t border-slate-900 items-center">
-            <div className="bg-slate-950 p-2 rounded-xl border border-slate-900/40">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-center pt-2 border-t border-slate-900 min-w-0">
+            <div className="flex-1 min-w-[115px] bg-slate-950 p-2 rounded-xl border border-slate-900/40">
               <span className="text-[6.5px] font-mono text-slate-500 uppercase block">Operator Heartbeat</span>
               <div className="flex items-center justify-center space-x-1 text-slate-200 font-mono">
-                <Heart className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
-                <span className="font-bold">{activeOperator.pulse} BPM</span>
+                <Heart className="w-3.5 h-3.5 text-rose-500 animate-pulse shrink-0" />
+                <span className="font-bold whitespace-nowrap">{activeOperator.pulse} BPM</span>
               </div>
             </div>
 
-            <div className="bg-slate-950 p-2 rounded-xl border border-slate-900/40">
+            <div className="flex-1 min-w-[115px] bg-slate-950 p-2 rounded-xl border border-slate-900/40">
               <span className="text-[6.5px] font-mono text-slate-500 uppercase block">Clearance</span>
               <span className="text-[10px] font-mono font-black text-purple-400">{activeOperator.clearance}</span>
             </div>
@@ -174,7 +174,7 @@ export const BiometricScanner: React.FC<BiometricScannerProps> = ({ addMissionLo
             <button
               onClick={startScanProcedure}
               disabled={isScanning}
-              className={`py-2 px-3 rounded-xl border font-mono text-[9px] uppercase tracking-wider font-extrabold transition ${
+              className={`flex-1 sm:flex-initial min-w-[110px] py-2 px-3 rounded-xl border font-mono text-[9px] uppercase tracking-wider font-extrabold whitespace-nowrap transition shrink-0 ${
                 isScanning
                   ? 'bg-slate-900 border-slate-800 text-slate-500 cursor-not-allowed'
                   : 'bg-cyan-950/50 hover:bg-cyan-900 border border-cyan-800 text-cyan-400'

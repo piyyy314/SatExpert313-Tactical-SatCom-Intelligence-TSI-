@@ -8,6 +8,7 @@ import {
   Sliders, Shield, FileText
 } from 'lucide-react';
 import { Layout } from './components/Layout.tsx';
+import { HORMUZ_BURNING_VESSELS } from './utils/heatmapData.ts';
 import { LookAngleCard } from './components/LookAngleCard.tsx';
 import { AITechnician } from './components/AITechnician.tsx';
 import { SecurityTools } from './components/SecurityTools.tsx';
@@ -111,14 +112,16 @@ export const App: React.FC = () => {
     setHasNewLogs(true);
   }, [selectedSat]);
 
+  const leadBurningVessel = HORMUZ_BURNING_VESSELS[0];
+
   // Automated Notification Alert System for Strait of Hormuz Maritime Ship Fires
   const [hormuzFireAlert, setHormuzFireAlert] = useState<HormuzFireAlert | null>({
     active: true,
-    vesselName: 'MT Front Altair',
-    vesselType: 'VLCC Crude Tanker',
-    coordinates: '26.34°N, 56.41°E',
-    frp: 640,
-    incidentType: 'Severe Cargo Deck Inferno / Inbound TSS Chokepoint Compromised',
+    vesselName: leadBurningVessel.vesselName,
+    vesselType: leadBurningVessel.aisCategory,
+    coordinates: `${leadBurningVessel.lat.toFixed(2)}°N, ${leadBurningVessel.lng.toFixed(2)}°E`,
+    frp: leadBurningVessel.frp,
+    incidentType: leadBurningVessel.incidentType,
     timestamp: new Date().toLocaleTimeString([], { hour12: false })
   });
 
@@ -133,10 +136,10 @@ export const App: React.FC = () => {
         satName: selectedSat.name,
         satId: selectedSat.id,
         status: 'CRITICAL',
-        detail: '[NASA FIRMS / VIIRS 375m] NEW MARITIME SHIP FIRE DETECTED: MT Front Altair (VLCC Crude Tanker) ablaze at 26.34°N, 56.41°E in Strait of Hormuz Inbound TSS. FRP: 640MW. Flash warning routed to Tactical HUD.'
+        detail: `[NASA FIRMS / VIIRS 375m] NEW MARITIME SHIP FIRE DETECTED: ${leadBurningVessel.vesselName} (${leadBurningVessel.aisCategory}, MMSI ${leadBurningVessel.mmsi}) ablaze at ${leadBurningVessel.lat.toFixed(2)}°N, ${leadBurningVessel.lng.toFixed(2)}°E in Strait of Hormuz Inbound TSS. FRP: ${leadBurningVessel.frp}MW. Flash warning routed to Tactical HUD.`
       };
       setEventLogs(prev => {
-        const exists = prev.some(l => l.detail.includes('MT Front Altair'));
+        const exists = prev.some(l => l.detail.includes(leadBurningVessel.vesselName));
         return exists ? prev : [initialAlertLog, ...prev].slice(0, 50);
       });
       setHasNewLogs(true);
@@ -144,36 +147,13 @@ export const App: React.FC = () => {
 
     // Automated periodic satellite surveillance check for maritime ship fires in Strait of Hormuz
     const fireInterval = setInterval(() => {
-      const candidates = [
-        {
-          name: 'MT Front Altair',
-          type: 'VLCC Crude Tanker',
-          coords: '26.34°N, 56.41°E',
-          frp: 640,
-          incident: 'Cargo Tank Deck Flash Blaze in Inbound TSS Lane'
-        },
-        {
-          name: 'Stolt Valor',
-          type: 'Chemical Tanker',
-          coords: '26.48°N, 56.55°E',
-          frp: 480,
-          incident: 'Manifold Flaring / Chemical Cargo Deck Inferno'
-        },
-        {
-          name: 'Delta Poseidon',
-          type: 'VLCC Crude Tanker',
-          coords: '26.58°N, 56.28°E',
-          frp: 450,
-          incident: 'Pump Room Explosion near Musandam Chokepoint'
-        },
-        {
-          name: 'Al-Ghashamiya',
-          type: 'LNG Carrier',
-          coords: '26.12°N, 56.74°E',
-          frp: 510,
-          incident: 'Cryogenic Methane Boil-Off Flare Out of Control'
-        }
-      ];
+      const candidates = HORMUZ_BURNING_VESSELS.map(v => ({
+        name: v.vesselName,
+        type: v.aisCategory,
+        coords: `${v.lat.toFixed(2)}°N, ${v.lng.toFixed(2)}°E`,
+        frp: v.frp,
+        incident: v.incidentType
+      }));
 
       const chosen = candidates[Math.floor(Math.random() * candidates.length)];
       setHormuzFireAlert({
@@ -621,7 +601,7 @@ export const App: React.FC = () => {
                 <span className="text-cyan-400 font-black uppercase tracking-wider">{view.replace(/_/g, ' ')}</span>
               </div>
             </div>
-            <div className="flex items-center space-x-3 text-[10px] font-mono text-slate-400">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] font-mono text-slate-400">
               <span className="hidden sm:inline">SAT: <strong className="text-slate-200">{selectedSat.name}</strong> ({selectedSat.orbitalSlot})</span>
               <span className="text-slate-700 hidden sm:inline">|</span>
               <span>EL: <strong className="text-slate-200">{lookAngles ? `${lookAngles.elevation}°` : '--'}</strong></span>

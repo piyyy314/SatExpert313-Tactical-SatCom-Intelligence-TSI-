@@ -13,7 +13,7 @@ export const LookAngleCard: React.FC<LookAngleCardProps> = ({ angles, satellite 
   return (
     <div className="p-4 bg-slate-950/90 border-2 border-slate-800 rounded-3xl flex flex-col space-y-4 select-none shadow-lg">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-800/60 pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-800/60 pb-2">
         <label className="text-[8px] font-black uppercase tracking-widest text-slate-500 flex items-center space-x-1.5">
           <Compass className="w-3.5 h-3.5 text-slate-600 animate-spin-slow" />
           <span>Antenna Pointing Angles</span>
@@ -28,10 +28,10 @@ export const LookAngleCard: React.FC<LookAngleCardProps> = ({ angles, satellite 
       </div>
 
       {/* Target and Slant Range */}
-      <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 bg-slate-900/30 p-2 rounded-xl border border-slate-900">
+      <div className="flex flex-wrap justify-between items-center gap-1.5 text-[10px] font-mono text-slate-400 bg-slate-900/30 p-2 rounded-xl border border-slate-900">
         <span className="uppercase text-[8px] tracking-wider text-slate-500">Target Node:</span>
         <span className="font-bold text-slate-200">{satellite.name}</span>
-        <span className="opacity-25">|</span>
+        <span className="opacity-25 hidden sm:inline">|</span>
         <span className="uppercase text-[8px] tracking-wider text-slate-500">Slant Range:</span>
         <span className="font-bold text-cyan-400 font-mono">
           {angles.distance.toLocaleString()} <span className="text-[7.5px] opacity-60">km</span>

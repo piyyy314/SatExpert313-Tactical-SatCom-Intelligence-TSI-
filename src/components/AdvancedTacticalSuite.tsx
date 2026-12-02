@@ -24,7 +24,7 @@ export const AdvancedTacticalSuite: React.FC = () => {
   return (
     <div className="p-6 bg-slate-950 border-2 border-slate-900 rounded-3xl text-slate-100 flex flex-col space-y-6 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-900 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-900 pb-4">
         <div className="flex items-center space-x-3">
           <Target className="w-5 h-5 text-cyan-400 animate-spin" style={{ animationDuration: '8s' }} />
           <div>
@@ -44,7 +44,7 @@ export const AdvancedTacticalSuite: React.FC = () => {
           <div className="bg-slate-950/40 border border-slate-900 p-4 rounded-2xl flex flex-col space-y-4">
             <span className="text-[8px] font-black uppercase text-slate-500 tracking-widest block font-mono">Mission Threat Alert level</span>
             
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {(['NOMINAL', 'DEFND', 'ALARM'] as const).map((m) => (
                 <button
                   key={m}
@@ -131,7 +131,7 @@ export const AdvancedTacticalSuite: React.FC = () => {
             </div>
           </div>
 
-          <div className="border-t border-slate-900 pt-3 flex items-center justify-between text-[7.5px] font-mono text-slate-600 uppercase">
+          <div className="border-t border-slate-900 pt-3 flex flex-wrap items-center justify-between gap-2 text-[7.5px] font-mono text-slate-600 uppercase">
             <span>MASTER DEFEN BLOCK</span>
             <span className="text-emerald-400 font-black flex items-center space-x-1">
               <ShieldCheck className="w-4 h-4" /> <span>SECURE INTEGRITY SEAL COMPLETE</span>

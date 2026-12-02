@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
   DETECTED_FIRES,
+  HORMUZ_BURNING_VESSELS,
   HORMUZ_MARITIME_FIRES,
   MIDDLE_EAST_LAND_FIRES,
-  ALL_MIDDLE_EAST_FIRES,
   ALL_MIDDLE_EAST_AND_HORMUZ_FIRES,
   DETECTED_MALWARE_C2,
+  LIVE_AIS_FLEET,
   getTelstar11NTransportParams
 } from '../utils/heatmapData.ts';
 import {
@@ -33,7 +34,7 @@ describe('Heatmap & NASA FIRMS Live Fire Intelligence Suite', () => {
   });
 
   it('tracks all maritime ship fires in the Strait of Hormuz with vessel details and MMSI/incident types', () => {
-    expect(HORMUZ_MARITIME_FIRES.length).toBeGreaterThanOrEqual(8);
+    expect(HORMUZ_MARITIME_FIRES.length).toBe(8);
     for (const vesselFire of HORMUZ_MARITIME_FIRES) {
       expect(vesselFire.category).toBe('MARITIME_SHIP');
       expect(vesselFire.clusterRegion).toContain('Strait of Hormuz');
@@ -45,8 +46,74 @@ describe('Heatmap & NASA FIRMS Live Fire Intelligence Suite', () => {
       // Must have vessel specifics
       expect(vesselFire.vesselDetails).toBeDefined();
       expect(vesselFire.vesselDetails?.vesselName.length).toBeGreaterThan(0);
+      expect(vesselFire.vesselDetails?.mmsi).toMatch(/^\d{9}$/);
+      expect(vesselFire.vesselDetails?.imo?.length).toBeGreaterThan(0);
       expect(vesselFire.vesselDetails?.incidentType.length).toBeGreaterThan(0);
     }
+  });
+
+  it('unifies all 8 burning Hormuz vessels identically across HORMUZ_MARITIME_FIRES, HORMUZ_AIS_VESSELS, and LIVE_AIS_FLEET', () => {
+    expect(HORMUZ_BURNING_VESSELS.length).toBe(8);
+    const burningAis = computeVesselFireProximity(HORMUZ_AIS_VESSELS, ALL_MIDDLE_EAST_AND_HORMUZ_FIRES)
+      .filter(v => v.fireHazardStatus === 'ON_FIRE');
+    expect(burningAis.length).toBe(8);
+
+    const burningMmsis = new Set<string>();
+    for (const canonical of HORMUZ_BURNING_VESSELS) {
+      expect(canonical.mmsi).toMatch(/^\d{9}$/);
+      expect(burningMmsis.has(canonical.mmsi)).toBe(false);
+      burningMmsis.add(canonical.mmsi);
+
+      const fireEntry = HORMUZ_MARITIME_FIRES.find(f => f.id === canonical.fireId);
+      const aisEntry = burningAis.find(v => v.associatedFireId === canonical.fireId);
+      const fleetEntry = LIVE_AIS_FLEET.find(v => v.activeFireIncidentId === canonical.fireId);
+
+      expect(fireEntry).toBeDefined();
+      expect(aisEntry).toBeDefined();
+      expect(fleetEntry).toBeDefined();
+
+      expect(fireEntry?.vesselDetails?.vesselName).toBe(canonical.vesselName);
+      expect(aisEntry?.name).toBe(canonical.vesselName);
+      expect(fleetEntry?.vesselName).toBe(canonical.vesselName);
+
+      expect(fireEntry?.vesselDetails?.flag).toBe(canonical.flag);
+      expect(aisEntry?.flag).toBe(canonical.flag);
+      expect(fleetEntry?.flag).toBe(canonical.flag);
+
+      expect(fireEntry?.vesselDetails?.mmsi).toBe(canonical.mmsi);
+      expect(aisEntry?.mmsi).toBe(canonical.mmsi);
+      expect(fleetEntry?.mmsi).toBe(canonical.mmsi);
+
+      expect(fireEntry?.vesselDetails?.imo).toBe(canonical.imo);
+      expect(aisEntry?.imo).toBe(canonical.imo);
+      expect(fleetEntry?.imo).toBe(canonical.imo);
+
+      expect(fireEntry?.frp).toBe(canonical.frp);
+      expect(aisEntry?.nearestFireFrp).toBe(canonical.frp);
+
+      expect(fireEntry?.lat).toBe(canonical.lat);
+      expect(aisEntry?.lat).toBe(canonical.lat);
+      expect(fleetEntry?.lat).toBe(canonical.lat);
+
+      expect(fireEntry?.lng).toBe(canonical.lng);
+      expect(aisEntry?.lng).toBe(canonical.lng);
+      expect(fleetEntry?.lng).toBe(canonical.lng);
+    }
+
+    // Specific regression checks: MT Front Altair and Front Empress
+    const frontAltair = aisEntryByName(burningAis, 'MT Front Altair');
+    expect(frontAltair.mmsi).toBe('538008123');
+    expect(frontAltair.flag).toBe('Marshall Islands');
+    expect(frontAltair.nearestFireFrp).toBe(640);
+
+    const frontEmpress = aisEntryByName(burningAis, 'Front Empress');
+    expect(frontEmpress.mmsi).toBe('636019482');
+    expect(frontEmpress.flag).toBe('Liberia');
+    expect(frontEmpress.nearestFireFrp).toBe(460);
+
+    const advantageSweet = aisEntryByName(burningAis, 'Advantage Sweet');
+    expect(advantageSweet.mmsi).toBe('538019842');
+    expect(advantageSweet.mmsi).not.toBe(frontEmpress.mmsi);
   });
 
   it('tracks land fires across all Middle East regions with facility types and fuel sources', () => {
@@ -123,10 +190,14 @@ describe('Heatmap & NASA FIRMS Live Fire Intelligence Suite', () => {
     expect(config.polarizationSkewCalibration.crossPolIsolationDb).toBeGreaterThan(30);
   });
 
-  it('tracks active AIS fleet in Strait of Hormuz with verified MMSIs, headings, and nav statuses', () => {
+  it('tracks active AIS fleet in Strait of Hormuz with unique valid 9-digit numeric MMSIs and IMOs', () => {
     expect(HORMUZ_AIS_VESSELS.length).toBeGreaterThanOrEqual(12);
+    const seenAisMmsis = new Set<string>();
     for (const v of HORMUZ_AIS_VESSELS) {
-      expect(v.mmsi.length).toBeGreaterThan(0);
+      expect(v.mmsi).toMatch(/^\d{9}$/);
+      expect(seenAisMmsis.has(v.mmsi)).toBe(false);
+      seenAisMmsis.add(v.mmsi);
+      expect(v.imo.length).toBeGreaterThan(0);
       expect(v.name.length).toBeGreaterThan(0);
       expect(v.lat).toBeGreaterThanOrEqual(24.0);
       expect(v.lat).toBeLessThanOrEqual(28.0);
@@ -136,6 +207,13 @@ describe('Heatmap & NASA FIRMS Live Fire Intelligence Suite', () => {
       expect(v.cogDegrees).toBeGreaterThanOrEqual(0);
       expect(v.cogDegrees).toBeLessThanOrEqual(360);
       expect(['ON_FIRE', 'CRITICAL_PROXIMITY', 'CAUTION', 'SAFE']).toContain(v.fireHazardStatus);
+    }
+
+    const seenFleetMmsis = new Set<string>();
+    for (const fv of LIVE_AIS_FLEET) {
+      expect(fv.mmsi).toMatch(/^\d{9}$/);
+      expect(seenFleetMmsis.has(fv.mmsi)).toBe(false);
+      seenFleetMmsis.add(fv.mmsi);
     }
   });
 
@@ -152,19 +230,23 @@ describe('Heatmap & NASA FIRMS Live Fire Intelligence Suite', () => {
     expect(anchorage).toBeDefined();
   });
 
-  it('calculates accurate proximity between AIS vessels and active FIRMS fire hotspots', () => {
+  it('calculates accurate proximity between AIS vessels and scopes peak FRP to maritime vessels rather than 890MW land flares', () => {
     const proximityVessels = computeVesselFireProximity(HORMUZ_AIS_VESSELS, ALL_MIDDLE_EAST_AND_HORMUZ_FIRES);
     expect(proximityVessels.length).toBe(HORMUZ_AIS_VESSELS.length);
 
     // Actively burning vessels should have distance 0 and status ON_FIRE
     const burning = proximityVessels.filter(v => v.fireHazardStatus === 'ON_FIRE');
-    expect(burning.length).toBeGreaterThanOrEqual(8);
+    expect(burning.length).toBe(8);
     for (const b of burning) {
       expect(b.nearestFireDistanceNm).toBe(0.0);
       expect(b.nearestFireId).toBeDefined();
     }
 
-    // High risk proximity vessels should be within 3 nm
+    const peakMaritimeVesselFrp = proximityVessels.reduce((max, v) => Math.max(max, v.nearestFireFrp || 0), 0);
+    expect(peakMaritimeVesselFrp).toBe(640);
+    expect(peakMaritimeVesselFrp).toBeLessThan(890);
+
+    // High risk proximity vessels should be within 3.5 nm
     const critical = proximityVessels.filter(v => v.fireHazardStatus === 'CRITICAL_PROXIMITY');
     expect(critical.length).toBeGreaterThanOrEqual(1);
     for (const c of critical) {
@@ -178,3 +260,11 @@ describe('Heatmap & NASA FIRMS Live Fire Intelligence Suite', () => {
     expect(d1Deg).toBeCloseTo(60, 0); // ~60 nautical miles per degree
   });
 });
+
+function aisEntryByName<T extends { name: string }>(arr: T[], name: string): T {
+  const match = arr.find(item => item.name === name);
+  if (!match) {
+    throw new Error(`Expected AIS vessel "${name}" to exist`);
+  }
+  return match;
+}
