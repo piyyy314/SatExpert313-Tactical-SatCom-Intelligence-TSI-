@@ -1,5 +1,3 @@
-<div align="center">
-
 # ◈ SATEXPERT // TACTICAL SATCOM INTELLIGENCE
 
 **SATELLITE LINK ANALYSIS · FIELD DIAGNOSTICS · PQC EXPERIMENTS**
@@ -14,7 +12,6 @@
 
 **Validation boundary:** CI verifies the repository's typecheck, tests, and build. It does not certify RF hardware, satellite links, military-grade capability, or cryptographic compliance.
 
-</div>
 
 ---
 
