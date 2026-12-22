@@ -1,25 +1,18 @@
 <div align="center">
 
-# SatExpert Tactical SatCom Intelligence (TSI)
+# ◈ SATEXPERT // TACTICAL SATCOM INTELLIGENCE
 
-### *Enterprise Military-Grade Satellite Communications & Cyber-Kinetic Operations Platform*
+**SATELLITE LINK ANALYSIS · FIELD DIAGNOSTICS · PQC EXPERIMENTS**
 
-[![CI Build](https://img.shields.io/badge/CI_Build-Passing-059669?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/)
-[![Tests Passing](https://img.shields.io/badge/Tests-30%2F30_Passing-10b981?style=for-the-badge&logo=vitest&logoColor=white)](https://github.com/)
-[![Security Pass: Grade A+](https://img.shields.io/badge/Security_Pass-Grade_A%2B-059669?style=for-the-badge&logo=shield&logoColor=white)](SECURITY.md)
-[![NIST Post-Quantum Cryptography](https://img.shields.io/badge/NIST_PQC-Dilithium3_%26_Kyber-7c3aed?style=for-the-badge&logo=quantum&logoColor=white)](SECURITY.md)
-[![TypeScript 5.8](https://img.shields.io/badge/TypeScript-5.8_Strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![React 19](https://img.shields.io/badge/React-19.2-61dafb?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![DEFCON Readiness](https://img.shields.io/badge/DEFCON-Level_1--5_Operational-dc2626?style=for-the-badge&logo=target&logoColor=white)](https://github.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
+[![CI](https://github.com/piyyy314/SatExpert313-Tactical-SatCom-Intelligence-TSI-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/piyyy314/SatExpert313-Tactical-SatCom-Intelligence-TSI-/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-16a34a.svg?style=for-the-badge)](LICENSE)
+[![Node.js 20 / 22](https://img.shields.io/badge/Node.js-20%20%7C%2022-339933.svg?style=for-the-badge&logo=nodedotjs)](https://nodejs.org/)
+[![React 19](https://img.shields.io/badge/React-19-61dafb.svg?style=for-the-badge&logo=react)](https://react.dev/)
+[![TypeScript 5.8](https://img.shields.io/badge/TypeScript-5.8-3178c6.svg?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
 
-<br />
+*A SATCOM engineering and security-research workspace for link analysis, field diagnostics, telemetry visualization, and cryptographic experiments.*
 
-<p align="center">
-  <b>SatExpert TSI</b> is a comprehensive, production-grade mission control suite engineered for VSAT field technicians, aerospace defense operators, and electronic warfare specialists. It couples exact geostationary orbital mechanics calculations with high-precision RF link budgets, real-time Ku/Ka-band spectrum analytics, NIST-compliant post-quantum cryptography, and an integrated AI Tactical Technician.
-</p>
-
-[Explore Documentation](#table-of-contents) • [View Security Policy](SECURITY.md) • [Report Vulnerability](SECURITY.md#2-reporting-a-vulnerability) • [Contribution Guidelines](CONTRIBUTING.md)
+**Validation boundary:** CI verifies the repository's typecheck, tests, and build. It does not certify RF hardware, satellite links, military-grade capability, or cryptographic compliance.
 
 </div>
 
