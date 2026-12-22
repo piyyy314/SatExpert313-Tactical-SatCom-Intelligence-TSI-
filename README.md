@@ -246,8 +246,8 @@ $$\text{Margin (dB)} = C - P_{\text{noise\_floor}} \quad (P_{\text{noise\_floor}
 
 1. **Clone the Repository**:
    ```bash
-   git clone https://github.com/your-org/satexpert-tactical-intelligence.git
-   cd satexpert-tactical-intelligence
+   git clone https://github.com/piyyy314/SatExpert313-Tactical-SatCom-Intelligence-TSI-.git
+   cd SatExpert313-Tactical-SatCom-Intelligence-TSI-
    ```
 
 2. **Install Dependencies**:
